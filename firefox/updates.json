@@ -1,0 +1,13 @@
+{
+  "addons": {
+    "tabitis@tabitis": {
+      "updates": [
+        {
+          "version": "0.2.4",
+          "update_link": "https://vaneyen.github.io/tabitis/firefox/Tabitis-0.2.4-firefox.xpi",
+          "update_hash": "sha256:965f7a1ba4d16b1c40c44dfc5ddc00fc2deb9d7f680beb045dae83efbd730fe8"
+        }
+      ]
+    }
+  }
+}
