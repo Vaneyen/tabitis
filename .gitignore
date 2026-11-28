@@ -1,0 +1,13 @@
+# private signing key for the pinned dev extension ID (public half is in extension/chromium-key.json)
+.keys/
+# build outputs
+extension/dist/
+helper/tabitis-helper.exe
+helper/tabitis-helper
+.e2e/
+# never commit a real database (docs/08 rule 1)
+*.db
+*.db-wal
+*.db-shm
+# release packages (package.ps1)
+release/

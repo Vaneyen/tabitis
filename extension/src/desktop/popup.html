@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Tabitis</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="popup">
+  <div class="line" id="line">…</div>
+  <div class="page" id="page"></div>
+  <textarea id="note" placeholder="Optional note, e.g. “needed for SUBS-1218” (searchable)"></textarea>
+  <div class="btns">
+    <button id="keep-tab" class="primary full">Close &amp; keep this tab</button>
+    <button id="keep-window" class="full">Close &amp; keep the whole window</button>
+    <button id="pause">Pause 1 hour</button>
+    <button id="forget">Forget this page</button>
+    <button id="never" class="full">Never record this site</button>
+  </div>
+  <div class="btns guides-btns">
+    <button id="add-guide" class="full">Add to guide…</button>
+    <button id="import-guide">Import as guide</button>
+    <button id="import-page">Import links from page</button>
+    <button id="open-guides" class="full">Open Guides</button>
+  </div>
+  <div class="msg" id="msg"></div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

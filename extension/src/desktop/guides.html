@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guides · Tabitis</title>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="icon" href="icons/icon-32.png">
+</head>
+<body class="guides">
+  <header class="top">
+    <div class="brand">
+      <img src="icons/icon-48.png" alt="" width="28" height="28"> Tabitis ·
+      <a href="guides.html#">Guides</a>
+      <span class="spacer"></span>
+      <a href="newtab.html" class="muted">Search</a>
+    </div>
+    <div id="crawl" class="crawlbar" hidden>
+      <span id="crawl-text"></span>
+      <progress id="crawl-bar" max="1" value="0"></progress>
+      <button id="crawl-pause">Pause</button>
+      <button id="crawl-cancel" class="subtle">Cancel</button>
+    </div>
+  </header>
+  <main id="view" class="gview"></main>
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="guides.js"></script>
+</body>
+</html>

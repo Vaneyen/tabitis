@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New Tab · Tabitis</title>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="icon" href="icons/icon-32.png">
+</head>
+<body class="newtab">
+  <header class="top">
+    <div class="brand"><img src="icons/icon-48.png" alt="" width="28" height="28"> Tabitis <span class="spacer"></span><a href="guides.html">Guides</a></div>
+    <div class="searchbox">
+      <input id="q" type="search" placeholder="Search every page you've opened…  (site:  guide:  is:starred  is:bookmarked  has:note  before:  after:)" autocomplete="off" spellcheck="false" autofocus>
+    </div>
+    <div class="chips" id="chips"></div>
+  </header>
+
+  <main class="layout">
+    <section class="col-main">
+      <div id="review" class="panel review" hidden>
+        <h2>Needs review <span class="count" id="review-count"></span></h2>
+        <p class="hint">These pages looked like they might contain personal or health information, so Tabitis kept only the address. Allow full capture if they're safe.</p>
+        <ul id="review-list" class="review-list"></ul>
+      </div>
+
+      <div id="results-head" class="results-head"></div>
+      <ul id="results" class="results"></ul>
+
+      <div id="home">
+        <h2>Recent</h2>
+        <ul id="recent" class="results"></ul>
+        <div id="frequent-wrap" hidden>
+          <h2>Opened often, not bookmarked</h2>
+          <ul id="frequent" class="results"></ul>
+        </div>
+      </div>
+    </section>
+
+    <aside class="col-side">
+      <div class="panel status" id="status">
+        <h2>Status</h2>
+        <div id="status-body"><p class="muted">Checking…</p></div>
+      </div>
+      <details class="panel settings">
+        <summary>Settings</summary>
+        <label class="row">This browser's label
+          <span class="inline"><input id="label" maxlength="40"><button id="save-label">Save</button></span>
+        </label>
+        <div class="row">
+          <button id="export">Export rules</button>
+          <label class="filebtn">Import rules<input id="import" type="file" accept="application/json" hidden></label>
+        </div>
+        <div class="row"><button id="reconcile">Run missed-capture check now</button></div>
+        <div class="row" id="rules-wrap"><h3>Site and page rules</h3><ul id="rules" class="rules"></ul></div>
+      </details>
+    </aside>
+  </main>
+
+  <template id="tpl-result">
+    <li class="result">
+      <div class="r-top">
+        <img class="fav" alt="" width="16" height="16">
+        <a class="r-title" target="_self"></a>
+        <span class="star" hidden title="Bookmarked">★</span>
+      </div>
+      <div class="r-url"></div>
+      <p class="r-sum"></p>
+      <p class="r-note" hidden></p>
+      <div class="r-guides"></div>
+      <div class="r-kw"></div>
+      <div class="r-meta"></div>
+      <div class="r-actions">
+        <button class="open">Open</button>
+        <button class="addguide subtle" title="Add this page to one of your guides">Add to guide</button>
+        <button class="editnote subtle" title="Add, change or remove your note (leave it empty to remove it)">Note</button>
+        <button class="forget subtle" title="Delete everything Tabitis stored about this page">Forget</button>
+      </div>
+    </li>
+  </template>
+  <script type="module" src="newtab.js"></script>
+</body>
+</html>
