@@ -126,6 +126,7 @@ try {
   check(existsSync(join(lad, "Tabitis")), "helper uses the throwaway data folder, not the real one");
   const manifest = await bidi.eval(ctx, `browser.runtime.getManifest()`);
   check(!manifest.browser_specific_settings?.gecko_android, "no Firefox for Android in the desktop add-on");
+  check(manifest.browser_specific_settings?.gecko?.update_url === "https://vaneyen.github.io/tabitis/firefox/updates.json", "Firefox update_url points at the GitHub Pages update manifest");
 
   // 2. visiting pages: the shared pipeline captures them through the helper
   for (const url of SITES) await bidi.send("browsingContext.navigate", { context: web, url, wait: "complete" });

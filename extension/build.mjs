@@ -85,6 +85,8 @@ if (isMain) {
     background: { scripts: ["background.js"], type: "module" },
     // Desktop Firefox only. Firefox for Android gets its own add-on (docs/12, D51).
     browser_specific_settings: { gecko: { id: "tabitis@tabitis", strict_min_version: "142.0",
+      // Self-hosted updates for the unlisted add-on (GitHub Pages, D52).
+      update_url: "https://vaneyen.github.io/tabitis/firefox/updates.json",
       // Nothing leaves the machine: all data goes to the local helper (docs/08).
       data_collection_permissions: { required: ["none"] } } },
   }));

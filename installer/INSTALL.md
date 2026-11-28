@@ -46,7 +46,9 @@ captures the tabs already open. Progress shows in the Status panel.
 
 Unzip the new version, run **Install.cmd** again (close your browsers first
 if it says the helper is in use), then click **Reload** on the extension in
-each browser. Your data is kept.
+Chrome, Edge and Brave. Firefox updates the add-on by itself from 0.2.5 on;
+coming from 0.2.4 or older, install the new `.xpi` once the same way as the
+first time. Your data is kept.
 
 ## Uninstall
 

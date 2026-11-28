@@ -136,9 +136,11 @@ Your pages are kept through every update.
    updates the helper (if the release has a newer one) and the Chrome / Edge /
    Brave extension files.
 3. Update the extension in each browser:
-   * **Firefox:** install the new `Tabitis-<version>-firefox.xpi` the same way
-     as the first time (`about:addons` → gear icon → **Install Add-on From
-     File**). Firefox replaces the old version.
+   * **Firefox:** nothing to do from 0.2.5 on: Firefox updates Tabitis by
+     itself (`about:addons` → gear icon → **Check for Updates** to do it now).
+     Coming from 0.2.4 or older, install the new `Tabitis-<version>-firefox.xpi`
+     once the same way as the first time (`about:addons` → gear icon →
+     **Install Add-on From File**).
    * **Chrome, Edge, Brave:** open the Extensions page and click **Reload** on
      Tabitis.
 
