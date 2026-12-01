@@ -9,6 +9,7 @@
 // The real helper and its registry entry are used as installed (read only).
 // Drives Firefox over WebDriver BiDi, then closes it and deletes the temp folder.
 import { spawn } from "node:child_process";
+import { createServer } from "node:http";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir, homedir } from "node:os";
@@ -67,6 +68,32 @@ class Bidi {
     return JSON.parse(r.result.value);
   }
 }
+
+// ---------- mock Jira + Confluence (D53) ----------
+// Data Center style pages with Atlassian's meta tags. The page sets a login
+// cookie; the REST API answers only with it, so a pass proves the request
+// went out as the page, with its login. Names are invented.
+const apiHits = [];
+const mock = createServer((req, res) => {
+  const u = new URL(req.url, "http://x");
+  const loggedIn = /tabitis_e2e=1/.test(req.headers.cookie || "");
+  const page = (metas, title, body) => {
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8", "set-cookie": "tabitis_e2e=1; Path=/" });
+    res.end(`<!doctype html><html><head><title>${title}</title>${metas}</head><body><main><h1>${title}</h1><p>${body}</p></main></body></html>`);
+  };
+  const json = (obj) => { res.writeHead(loggedIn ? 200 : 401, { "content-type": "application/json" }); res.end(loggedIn ? JSON.stringify(obj) : "{}"); };
+  if (u.pathname.includes("/rest/")) apiHits.push(u.pathname + u.search);
+  if (u.pathname === "/jira/browse/TST-7") return page('<meta name="application-name" content="JIRA"><meta name="ajs-context-path" content="/jira">',
+    "TST-7 Quokka ticket", "The quokkafjord widget fails when the moon is full. ".repeat(8));
+  if (u.pathname === "/jira/rest/api/2/issue/TST-7") return json({ fields: { creator: { displayName: "Ana Example" }, created: "2024-03-05T10:22:33.000+0000" } });
+  if (u.pathname === "/confluence/spaces/TST/pages/4242/Wombat+Page") return page('<meta name="ajs-page-id" content="4242"><meta name="ajs-context-path" content="/confluence">',
+    "Wombat Page", "How the wombatquill release process works, step by step. ".repeat(8));
+  if (u.pathname === "/confluence/rest/api/content/4242") return json({ history: { createdBy: { displayName: "Ben Example" }, createdDate: "2009-08-05T19:28:54.000Z" } });
+  if (u.pathname === "/shop/browse/TST-8") return page("", "Not Jira", "A shop page about the platypusbrine catalogue. ".repeat(8));
+  res.writeHead(404); res.end();
+});
+await new Promise((r) => mock.listen(0, "127.0.0.1", r));
+const MOCK = `http://127.0.0.1:${mock.address().port}`;
 
 // ---------- run ----------
 const temp = mkdtempSync(join(tmpdir(), "tabitis-e2e-"));
@@ -143,6 +170,46 @@ try {
   const st2 = await bidi.eval(ctx, `browser.runtime.sendMessage({ t: "ext_status" })`);
   check(st2.queue.length === 0, "nothing stuck in the offline queue", `queue ${st2.queue.length}`);
 
+  // 2b. Confluence/Jira creator + created date (D53)
+  for (const p of ["/jira/browse/TST-7", "/confluence/spaces/TST/pages/4242/Wombat+Page", "/shop/browse/TST-8"]) {
+    await bidi.send("browsingContext.navigate", { context: web, url: MOCK + p, wait: "complete" });
+    await sleep(1500);
+  }
+  await bidi.send("browsingContext.navigate", { context: web, url: "about:blank", wait: "complete" });
+  await sleep(1500);
+  const find = async (q) => ((await bidi.eval(ctx, `browser.runtime.sendMessage({ t: "helper", type: "search", data: { q: "${q}" } })`)).data?.results || [])[0] || {};
+  const jr = await find("quokkafjord"), cr = await find("wombatquill"), sr = await find("platypusbrine");
+  check(jr.sourceKind === "jira" && jr.sourceAuthor === "Ana Example" && jr.sourceCreated === Date.UTC(2024, 2, 5, 10, 22, 33),
+    "Jira ticket: creator and created date stored", `${jr.sourceKind} ${jr.sourceAuthor} ${jr.sourceCreated}`);
+  check(cr.sourceKind === "confluence" && cr.sourceAuthor === "Ben Example" && cr.sourceCreated === Date.UTC(2009, 7, 5, 19, 28, 54),
+    "Confluence page: creator and created date stored", `${cr.sourceKind} ${cr.sourceAuthor} ${cr.sourceCreated}`);
+  check(!!sr.url && !sr.sourceKind, "a /browse/ page that isn't Jira gets no source details", sr.url ? "" : "page not captured");
+  check(apiHits.length === 2 && !apiHits.some((h) => h.includes("TST-8")), "only the two Atlassian pages were asked, once each", apiHits.join(" "));
+  await reload();
+  await sleep(1500);
+  const shown = await bidi.eval(ctx, `Promise.resolve([...document.querySelectorAll("#recent .r-source:not([hidden])")].map((e) => e.textContent))`);
+  check(shown.some((s) => /^Jira ticket created by Ana Example on .*2024/.test(s)) && shown.some((s) => /^Confluence page created by Ben Example on .*2009/.test(s)),
+    "New Tab shows who created the page and when", shown.join(" | "));
+
+  // 2c. optional: real public Atlassian sites (set TABITIS_E2E_ATLASSIAN_LIVE=1)
+  if (process.env.TABITIS_E2E_ATLASSIAN_LIVE) {
+    const live = [
+      ["https://ecosystem.atlassian.net/browse/ACJIRA-1", "jira", "Jira Cloud"],
+      ["https://jira.atlassian.com/browse/JRASERVER-1", "jira", "Jira Data Center"],
+      ["https://cwiki.apache.org/confluence/display/MAVEN/Index", "confluence", "Confluence Data Center"],
+    ];
+    for (const [url] of live) { await bidi.send("browsingContext.navigate", { context: web, url, wait: "complete" }); await sleep(6000); }
+    await bidi.send("browsingContext.navigate", { context: web, url: "about:blank", wait: "complete" });
+    await sleep(2000);
+    const rec = (await bidi.eval(ctx, `browser.runtime.sendMessage({ t: "helper", type: "recent", data: { limit: 50 } })`)).data?.results || [];
+    for (const [url, kind, name] of live) {
+      const host = new URL(url).host;
+      const r = rec.find((x) => x.url.includes(host) && x.sourceKind) || rec.find((x) => x.url.includes(host)) || {};
+      check(r.sourceKind === kind && !!r.sourceAuthor && r.sourceCreated > 0, `live ${name}: creator and created date`,
+        `${r.url || "not captured"} -> ${r.sourceAuthor || "-"} ${r.sourceCreated ? new Date(r.sourceCreated).toISOString() : "-"}`);
+    }
+  }
+
   // 3. pause (shared pipeline + desktop badge hook): a paused visit isn't captured
   await bidi.eval(ctx, `browser.runtime.sendMessage({ t: "pause", minutes: 5 })`);
   await bidi.send("browsingContext.navigate", { context: web, url: "https://example.org/", wait: "complete" });
@@ -171,6 +238,7 @@ try {
 } finally {
   try { await bidi?.send("browser.close", {}); } catch (_) {}
   fx.kill();
+  mock.close();
   await sleep(2000);
   try { rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 }); } catch (_) { console.log(`(could not delete ${temp})`); }
 }

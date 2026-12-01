@@ -27,7 +27,7 @@ const (
 // The helper versions independently of the extension (docs/06 D50): bump this
 // only when the helper itself changes. If the extension then needs the newer
 // helper, raise MIN_HELPER_VERSION in extension/src/lib/native.js too.
-var helperVersion = "0.2.2"
+var helperVersion = "0.2.3"
 
 type apiError struct {
 	Code    string `json:"code"`
@@ -227,6 +227,10 @@ type captureIn struct {
 	TabKey   string `json:"tabKey"`
 	DwellMs  int64  `json:"dwellMs"`
 	Category string `json:"category"`
+	// Confluence/Jira creator and created date (D53). Optional.
+	SourceKind    string `json:"sourceKind"`
+	SourceAuthor  string `json:"sourceAuthor"`
+	SourceCreated int64  `json:"sourceCreated"`
 }
 
 // upsertPage returns the page id for n, creating the row if needed.
@@ -299,6 +303,18 @@ func (h *Handler) capture(raw json.RawMessage) (any, error) {
 		if in.DwellMs > 0 {
 			set = append(set, "dwell_ms=dwell_ms+?")
 			args = append(args, in.DwellMs)
+		}
+		if in.SourceKind == "confluence" || in.SourceKind == "jira" {
+			set = append(set, "source_kind=?")
+			args = append(args, in.SourceKind)
+			if a := truncateUTF8(strings.TrimSpace(in.SourceAuthor), 200); a != "" {
+				set = append(set, "source_author=?")
+				args = append(args, a)
+			}
+			if in.SourceCreated > 0 {
+				set = append(set, "source_created=?")
+				args = append(args, in.SourceCreated)
+			}
 		}
 		switch in.Visit {
 		case "open":

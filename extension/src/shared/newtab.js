@@ -59,6 +59,16 @@ function snippetNodes(s) {
 
 // ---------- results ----------
 
+// "Jira ticket created by Ana Diaz on 5 Mar 2024" (D53); "" for other pages.
+function sourceLine(r) {
+  const what = { confluence: "Confluence page", jira: "Jira ticket" }[r.sourceKind];
+  if (!what || (!r.sourceAuthor && !r.sourceCreated)) return "";
+  let s = what + " created";
+  if (r.sourceAuthor) s += " by " + r.sourceAuthor;
+  if (r.sourceCreated) s += (r.sourceAuthor ? " on " : " ") + dateStr(r.sourceCreated);
+  return s;
+}
+
 const tpl = $("tpl-result");
 
 function renderResult(r, searching) {
@@ -83,6 +93,8 @@ function renderResult(r, searching) {
   else fav.src = api.runtime.getURL(`/_favicon/?pageUrl=${encodeURIComponent(r.url)}&size=16`); // local cache, no network
   if (r.bookmarkedAt) { const st = li.querySelector(".star"); st.hidden = false; st.title = `Bookmarked ${dateStr(r.bookmarkedAt)}`; }
   li.querySelector(".r-url").textContent = r.url;
+  const src = sourceLine(r);
+  if (src) { const se = li.querySelector(".r-source"); se.hidden = false; se.textContent = src; }
   const sum = li.querySelector(".r-sum");
   if (searching && r.snippet && r.snippet.includes("\u0002")) sum.append(snippetNodes(r.snippet));
   else sum.textContent = r.summary || (r.imported ? "Imported from browser history: text is captured on your next visit." : "");

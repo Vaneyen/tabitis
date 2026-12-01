@@ -21,6 +21,7 @@ explains it.
 | `last_browser` | Install label, e.g. `Edge-Work` |
 | `bookmarked_at`, `bookmark_removed_at`, `bookmark_folder`, `bookmark_source` | `bookmark_source` = `event` (seen live) or `import` |
 | `note` | Free text from Close & keep. Searchable |
+| `source_kind`, `source_author`, `source_created` | Confluence/Jira only (D53, schema v6): `confluence` or `jira`, the creator's display name, and when the page or ticket was created (ms). Empty/NULL for other pages |
 | `imported` | 1 = came from history import with no text yet |
 | `created_at`, `updated_at` | |
 

@@ -157,6 +157,12 @@ export function createPipeline({ api, store, hooks = {} }) {
       trigger: msg.trigger, visit, at: Date.now(), browser: s.label, tabKey: String(tab.id),
       dwellMs: msg.dwellMs || 0, category: msg.category || "",
     };
+    // Confluence/Jira creator + created date (D53). Older helpers ignore these.
+    if (msg.sourceKind === "confluence" || msg.sourceKind === "jira") {
+      data.sourceKind = msg.sourceKind;
+      data.sourceAuthor = typeof msg.sourceAuthor === "string" ? msg.sourceAuthor.slice(0, 200) : "";
+      data.sourceCreated = Number.isFinite(msg.sourceCreated) && msg.sourceCreated > 0 ? Math.floor(msg.sourceCreated) : 0;
+    }
     const r = await store.deliver("capture", data);
     hooks.onCaptured && hooks.onCaptured(tab.id, { textLength: (msg.text || "").length, category: msg.category || "" });
     return r;

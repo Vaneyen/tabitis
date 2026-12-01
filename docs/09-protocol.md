@@ -21,7 +21,7 @@ queue, and the Status panel asks for that helper version or newer (Install.cmd).
 | `ping` | – | `{pong:true}` |
 | `hello` | `{browser, label, extVersion}` | `{helperVersion, protocol, schema, installedAt}` |
 | `policy` | `{url}` | `{level: full\|title\|ignore\|allow_pii\|reject, urlNorm, category}` |
-| `capture` | `{url, title, text?, summary?, trigger, visit: open\|restored\|none, at, browser, tabKey?, dwellMs?, category?}` | `{pageId, snapshotStored, visitCounted}` |
+| `capture` | `{url, title, text?, summary?, trigger, visit: open\|restored\|none, at, browser, tabKey?, dwellMs?, category?, sourceKind?: confluence\|jira, sourceAuthor?, sourceCreated?}` (source fields: D53, helper 0.2.3+) | `{pageId, snapshotStored, visitCounted}` |
 | `flag` | `{urlStripped, reasons[], at, browser}` | `{flagId}` |
 | `viewed` | `{url, at, browser}` | `{updated}` |
 | `bookmark` | `{url, title, event: added\|removed\|moved, folder?, at, source: event\|import}` | `{pageId}` |
@@ -44,7 +44,8 @@ queue, and the Status panel asks for that helper version or newer (Install.cmd).
 
 **Result**: `{id, url, title, domain, summary, keywords, snippet, category,
 firstOpened, lastOpened, lastViewed, openCount, restoredCount, dwellMs,
-lastBrowser, bookmarkedAt, note, imported}`. `snippet` is an FTS excerpt with
+lastBrowser, bookmarkedAt, note, imported, sourceKind?, sourceAuthor?,
+sourceCreated?}`. The source fields appear only for Confluence/Jira pages (D53). `snippet` is an FTS excerpt with
 matches wrapped in `\u0002…\u0003` markers. The UI turns these into `<mark>`
 after escaping the text.
 

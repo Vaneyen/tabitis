@@ -8,7 +8,10 @@
    synthetic numbers built to pass checksums, or officially published sample
    numbers.
 3. No telemetry, analytics, crash reporting or network calls from the helper or
-   the extension. The helper never opens a socket.
+   the extension. The helper never opens a socket. One exception (D53): on a
+   Confluence page or Jira ticket, the content script asks that same site, read
+   only and with the page's own login, who created it and when (03 · Source
+   details). Nothing goes to any other site.
 4. Logs never contain URLs, titles or page text. Error codes and counts only.
 5. No runtime dependencies in the extension. The helper's only third-party
    dependency is the pure-Go SQLite driver (`modernc.org/sqlite`).

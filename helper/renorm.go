@@ -87,6 +87,18 @@ func (s *Store) mergePage(from, into int64) error {
 		FROM (SELECT * FROM pages WHERE id=?) AS f WHERE pages.id=?`, from, into); err != nil {
 		return err
 	}
+	// Schema 6 columns (D53). Older migrations (3, 5) merge before they exist.
+	var hasSource int
+	s.qr(`SELECT COUNT(*) FROM pragma_table_info('pages') WHERE name='source_kind'`).Scan(&hasSource)
+	if hasSource > 0 {
+		if _, err := s.ex(`UPDATE pages SET
+		source_kind    = CASE WHEN pages.source_kind = '' THEN f.source_kind ELSE pages.source_kind END,
+		source_author  = CASE WHEN pages.source_author = '' THEN f.source_author ELSE pages.source_author END,
+		source_created = COALESCE(pages.source_created, f.source_created)
+		FROM (SELECT * FROM pages WHERE id=?) AS f WHERE pages.id=?`, from, into); err != nil {
+			return err
+		}
+	}
 	for _, q := range []string{
 		"UPDATE visits SET page_id=? WHERE page_id=?",
 		"UPDATE snapshots SET page_id=? WHERE page_id=?",

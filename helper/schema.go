@@ -2,7 +2,7 @@ package main
 
 // schemaVersion is stored in PRAGMA user_version. Add a new entry to
 // migrations for every change; never edit an applied one.
-const schemaVersion = 5
+const schemaVersion = 6
 
 var migrations = map[int]string{
 	1: `
@@ -180,6 +180,12 @@ CREATE VIRTUAL TABLE page_fts USING fts5(
 	4: `ALTER TABLE pages ADD COLUMN seen_real_at INTEGER`,
 	// 5: more Atlassian tracking params dropped; merge rows again (E05b).
 	5: `SELECT 1`,
+	// 6: who created a Confluence page or Jira ticket, and when (D53).
+	6: `
+ALTER TABLE pages ADD COLUMN source_kind TEXT NOT NULL DEFAULT '';
+ALTER TABLE pages ADD COLUMN source_author TEXT NOT NULL DEFAULT '';
+ALTER TABLE pages ADD COLUMN source_created INTEGER;
+`,
 }
 
 // postMigrations run in the same transaction, after a migration's DDL.

@@ -30,6 +30,10 @@ type Result struct {
 	Note          string     `json:"note"`
 	Imported      bool       `json:"imported"`
 	Guides        []GuideRef `json:"guides,omitempty"`
+	// Confluence/Jira creator and created date (D53); empty for other pages.
+	SourceKind    string `json:"sourceKind,omitempty"`
+	SourceAuthor  string `json:"sourceAuthor,omitempty"`
+	SourceCreated *int64 `json:"sourceCreated,omitempty"`
 
 	inGuide bool
 	starred bool
@@ -40,16 +44,16 @@ type Result struct {
 const pageCols = `p.id,p.url,p.title,p.domain,p.summary,p.keywords,p.category,p.first_opened,p.last_opened,p.last_viewed,
 p.open_count,p.restored_count,p.dwell_ms,p.last_browser,
 CASE WHEN p.bookmarked_at IS NOT NULL AND (p.bookmark_removed_at IS NULL OR p.bookmark_removed_at < p.bookmarked_at) THEN p.bookmarked_at END,
-p.note,p.imported,
+p.note,p.imported,p.source_kind,p.source_author,p.source_created,
 EXISTS(SELECT 1 FROM guide_items gi WHERE gi.page_id=p.id AND gi.status<>'removed'),
 EXISTS(SELECT 1 FROM guide_items gi WHERE gi.page_id=p.id AND gi.starred=1 AND gi.status<>'removed')`
 
 func scanResult(sc interface{ Scan(...any) error }, extra ...any) (Result, error) {
 	var r Result
-	var fo, lo, lv, bm sql.NullInt64
+	var fo, lo, lv, bm, srcAt sql.NullInt64
 	var imp int64
 	dest := []any{&r.ID, &r.URL, &r.Title, &r.Domain, &r.Summary, &r.Keywords, &r.Category, &fo, &lo, &lv,
-		&r.OpenCount, &r.RestoredCount, &r.DwellMs, &r.LastBrowser, &bm, &r.Note, &imp, &r.inGuide, &r.starred}
+		&r.OpenCount, &r.RestoredCount, &r.DwellMs, &r.LastBrowser, &bm, &r.Note, &imp, &r.SourceKind, &r.SourceAuthor, &srcAt, &r.inGuide, &r.starred}
 	if err := sc.Scan(append(dest, extra...)...); err != nil {
 		return r, err
 	}
@@ -62,6 +66,7 @@ func scanResult(sc interface{ Scan(...any) error }, extra ...any) (Result, error
 	}
 	r.FirstOpened, r.LastOpened, r.LastViewed, r.BookmarkedAt = ptr(fo), ptr(lo), ptr(lv), ptr(bm)
 	r.Imported = imp == 1
+	r.SourceCreated = ptr(srcAt)
 	return r, nil
 }
 

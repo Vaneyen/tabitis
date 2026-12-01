@@ -40,6 +40,7 @@ limitation, documented and accepted.
 | E28 | `http` vs `https` versions of the same page | Treated as different pages | limit |
 | E29 | Clock changes / DST | Times are UTC ms. The display uses local time | v1 |
 | E30 | Firefox content scripts see page objects such as `URL` through Xray wrappers, where `searchParams.keys()` isn't iterable (threw on every page, so nothing was captured in Firefox) | The PII detector parses `url.search` itself instead of iterating `searchParams` | v1 |
+| E31 | Firefox content scripts get page objects through Xray wrappers; a parsed `res.json()` object from `content.fetch` may not read cleanly | `lib/atlassian.js` reads the answer with `res.text()` and parses it in the content script | v1 |
 
 ## Bookmarks
 
@@ -64,6 +65,7 @@ limitation, documented and accepted.
 | P07 | Typed form data (incl. rich-text editors such as an email being written) | Form fields and `contenteditable` regions are skipped by the text walker | v1 |
 | P08 | Helper log leaking content | The log holds error codes only, never URLs or text | v1 |
 | P09 | Someone else on the PC | The database inherits Windows account protection. No encryption in v1 | limit |
+| P11 | Source details request (D53) | Only to the site the page is on, only for Confluence/Jira pages whose text is kept, read only, with the page's login. Stores the creator's display name and the created date, nothing else from the answer | v1 |
 | P10 | AI tools reading the database | Claude never reads the real database (08). Any future AI search over it stays off for work data | v1 (rule) |
 
 ## Helper, database and install

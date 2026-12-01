@@ -1,5 +1,5 @@
 // Tabitis content script (docs/03 · Pipeline). Classic script; depends on
-// lib/pii.js and lib/extract.js loaded before it.
+// lib/pii.js, lib/extract.js and lib/atlassian.js loaded before it.
 (function () {
   "use strict";
   if (window.__tabitisLoaded) return;
@@ -16,6 +16,9 @@
   let dwellAcc = 0;
   let firstTimer = null, everyTimer = null;
   let stopped = false;
+  // Confluence/Jira creator + created date (D53): asked once per page, sent once.
+  let source = null, sourceSent = false, sourcePromise = null;
+  const SOURCE_WAIT_MS = 2000;
 
   function stop() {
     stopped = true;
@@ -62,6 +65,18 @@
 
   const capturing = () => policy && ["full", "allow_pii", "title"].includes(policy.level);
 
+  // Extra capture fields while the source details haven't been delivered yet.
+  function sourceFields() {
+    if (!source || sourceSent) return null;
+    return { sourceKind: source.kind, sourceAuthor: source.author || "", sourceCreated: source.createdAt || 0 };
+  }
+  async function sendWithSource(msg) {
+    const extra = sourceFields();
+    const r = await send(extra ? { ...msg, ...extra } : msg);
+    if (extra && r) sourceSent = true;
+    return r;
+  }
+
   // Returns the background's answer, so Close & keep can wait for it.
   async function captureNow(trigger) {
     if (stopped || !capturing()) return { ok: true, skipped: true, level: policy && policy.level };
@@ -82,21 +97,34 @@
       }
     }
 
+    // A load waits briefly for the source details so they arrive with it.
+    if (sourcePromise && !source && (trigger === "load" || trigger === "import")) {
+      await Promise.race([sourcePromise, new Promise((r) => setTimeout(r, SOURCE_WAIT_MS))]);
+    }
+
     const h = TabitisExtract.hash(ex.text);
     const isVisitTrigger = trigger === "load" || trigger === "import" || trigger === "manual";
     if (h === lastHash && !isVisitTrigger) {
-      return dwellMs > 0 ? send(base) : { ok: true, unchanged: true };
+      return dwellMs > 0 || sourceFields() ? sendWithSource(base) : { ok: true, unchanged: true };
     }
     lastHash = h;
-    return send({ ...base, text: ex.text, summary: ex.summary, category: policy.category });
+    return sendWithSource({ ...base, text: ex.text, summary: ex.summary, category: policy.category });
   }
 
   async function start(navType, trigger) {
     if (stopped) return;
     currentUrl = location.href;
     lastHash = "";
+    source = null; sourceSent = false; sourcePromise = null;
     policy = await send({ t: "page_loaded", url: currentUrl, navType });
     if (!policy) return;
+    // Only for pages whose text is kept; never for title-only pages.
+    if (policy.level === "full" || policy.level === "allow_pii") {
+      const forUrl = currentUrl;
+      sourcePromise = TabitisAtlassian.fetchMeta(location, document)
+        .then((m) => { if (m && forUrl === currentUrl) source = m; })
+        .catch(() => {});
+    }
     await captureNow(trigger || "load");
     schedulePeriodic();
   }

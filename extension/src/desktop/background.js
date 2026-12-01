@@ -8,7 +8,7 @@ import { createPipeline, isWeb } from "./lib/pipeline.js";
 
 const api = globalThis.browser ?? globalThis.chrome;
 const EXT_VERSION = api.runtime.getManifest().version;
-const CONTENT_FILES = ["lib/pii.js", "lib/extract.js", "content.js"];
+const CONTENT_FILES = ["lib/pii.js", "lib/extract.js", "lib/atlassian.js", "content.js"];
 
 const native = new Native(api, async () => {
   const s = await settings();

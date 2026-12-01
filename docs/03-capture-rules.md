@@ -83,6 +83,36 @@ characters of text. Capped at 300 characters.
 Computed by the helper: tokens of ≥ 3 letters, English stopwords removed,
 title tokens weighted ×3, top 8.
 
+## Source details (Confluence, Jira) · D53
+
+On a Confluence page or Jira ticket the New Tab result also says who created it
+and when ("Jira ticket created by Ana Example on Mar 5, 2024"). The content
+script (`lib/atlassian.js`) gets this from the site itself:
+
+* **Which pages.** Jira `…/browse/KEY-123`; Confluence `…/spaces/KEY/pages/<id>/…`,
+  blog posts, `…/pages/viewpage.action?pageId=<id>`, and Data Center
+  `…/display/…` pages (page ID from the `ajs-page-id` meta tag). The host must
+  be Atlassian Cloud (`*.atlassian.net`, `*.jira.com`) or the page must carry
+  Atlassian's own markers (`ajs-` meta tags, `application-name` JIRA or
+  Confluence). Boards, lists and other sites with `/browse/` addresses are left
+  alone.
+* **The request.** One read-only GET to the same site, with the page's login
+  (Firefox: `content.fetch`, so it runs as the page): Jira
+  `<base>/rest/api/2/issue/<key>?fields=creator,created`, Confluence
+  `<base>/rest/api/content/<id>?expand=history`. `<base>` is `/wiki` on
+  Cloud or the Data Center context path. 5 s timeout. Any failure (no access,
+  not JSON, offline) just means no source details.
+* **Jira shows the creator**, not the reporter (they differ when a ticket is
+  logged on someone's behalf).
+* **Only pages whose text is kept** (`full` or `allow_pii`). Title-only and
+  ignored sites, login pages and pages sent to Needs review never trigger it.
+* **Delivery.** The load capture waits up to 2 s for the answer. If it comes
+  later, the next capture (blur, periodic, close) carries it. Sent once per
+  page load. Stored as `source_kind`, `source_author`, `source_created`
+  (02). A later capture without them keeps what's stored.
+* Needs helper 0.2.3 or newer. An older helper ignores the fields, so nothing
+  breaks; the line just doesn't appear.
+
 ## Categories
 
 * `search`: the URL is a known search engine results page (Google, Bing,

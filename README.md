@@ -29,6 +29,8 @@ welcome: open an issue.
   titles. Filters such as `site:`, `after:`, `before:`, `has:note` and
   `"exact phrase"` narrow it down. If the page is still open, Tabitis switches
   to that tab instead of opening it again.
+* **Confluence and Jira.** Results for a Confluence page or Jira ticket also
+  say who created it and when.
 * **Close & keep.** The toolbar button (or `Alt+Shift+K`) closes the current
   tab or the whole window, with an optional note you can search later.
 * **Recent and frequent pages** on the new tab page, so the things you use
@@ -120,7 +122,7 @@ keeps the tabs you already have open. Progress shows in the Status panel.
 
 | Permission (as Firefox words it) | Why |
 |---|---|
-| Access your data for all websites | To read the text of the pages you open. That text goes only to the helper on your computer |
+| Access your data for all websites | To read the text of the pages you open. That text goes only to the helper on your computer. On a Confluence page or Jira ticket, Tabitis also asks that same site who created it and when |
 | Exchange messages with programs other than Firefox | To talk to the Tabitis helper |
 | Read and modify bookmarks | To import bookmarks, and to remove or update one only when you press a button in Bookmark cleanup |
 | Access browsing history | To import your history on first run, and for a daily check that no page was missed |
