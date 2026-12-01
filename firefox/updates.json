@@ -11,6 +11,11 @@
           "version": "0.2.5",
           "update_link": "https://vaneyen.github.io/tabitis/firefox/Tabitis-0.2.5-firefox.xpi",
           "update_hash": "sha256:70ff811ae6acd95e2f201ccd13083a71002aff62c69b5b8d10018eabe7181449"
+        },
+        {
+          "version": "0.2.6",
+          "update_link": "https://vaneyen.github.io/tabitis/firefox/Tabitis-0.2.6-firefox.xpi",
+          "update_hash": "sha256:b55ced93f06e26d2c3a8985c0d236c60de8db8920a0d0aa49ae4146e03601d61"
         }
       ]
     }
