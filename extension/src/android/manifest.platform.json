@@ -1,0 +1,7 @@
+{
+  "version": "0.1.1",
+  "name": "Tabitis for Android",
+  "description": "Every page you open on your phone is kept on your phone and searchable from the Tabitis page in the Extensions menu.",
+  "action": { "default_title": "Tabitis", "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" } },
+  "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" }
+}

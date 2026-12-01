@@ -41,7 +41,10 @@ h3 { font-size: 13px; margin: 10px 0 6px; }
 .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; padding: 6px 24px 40px; max-width: 1400px; }
-@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .col-side { order: -1; } }
+@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } .col-side { order: -1; } .android .col-side { order: 0; } }
+@media (max-width: 600px) { .top { padding: 14px 16px 10px; } .layout { padding: 6px 16px 40px; } }
+/* Tabitis for Android: no guides, bookmarks or history check (docs/12). */
+.android [data-desktop] { display: none !important; }
 
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-top: 14px; }
 .panel h2 { margin-top: 0; }

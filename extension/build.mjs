@@ -1,8 +1,10 @@
-// Builds dist/chromium (Chrome, Edge, Brave) and dist/firefox from src/.
+// Builds dist/chromium (Chrome, Edge, Brave), dist/firefox and
+// dist/firefox-android from src/.
 // No dependencies: copies files and writes a manifest per target.
 //
 // src/shared/   code every Tabitis add-on uses (docs/12)
 // src/desktop/  the desktop add-on: helper link, guides, bookmarks, popup
+// src/android/  the Android add-on: database in the add-on, no helper
 // A target = shared + one platform folder, merged into one flat folder, so
 // paths inside the add-on (lib/pii.js, newtab.html, ...) don't depend on
 // where a file lives in src/. A file may exist in only one of the two.
@@ -53,7 +55,9 @@ export function layerFiles(sharedDir, platformDir) {
 }
 
 // targetFn(merged manifest) returns the target-specific manifest keys.
-function buildTarget(name, platform, targetFn) {
+// extra: { "path/in/addon": "source path relative to extension/" } for
+// vendored files (copied unchanged, never edited in src/).
+function buildTarget(name, platform, targetFn, extra = {}) {
   const sharedDir = join(src, "shared"), platformDir = join(src, platform);
   layerFiles(sharedDir, platformDir);
   const merged = mergeManifest(readJson(join(sharedDir, "manifest.base.json")), readJson(join(platformDir, "manifest.platform.json")));
@@ -63,6 +67,11 @@ function buildTarget(name, platform, targetFn) {
   mkdirSync(out, { recursive: true });
   for (const d of [sharedDir, platformDir]) {
     cpSync(d, out, { recursive: true, filter: (p) => !MANIFEST_PARTS.has(p.split(/[\\/]/).pop()) });
+  }
+  for (const [to, from] of Object.entries(extra)) {
+    if (existsSync(join(out, to))) throw new Error(`${to} is both a vendored file and in src/`);
+    mkdirSync(dirname(join(out, to)), { recursive: true });
+    cpSync(join(here, from), join(out, to));
   }
   writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest, null, 2));
   console.log(`built dist/${name} (shared + ${platform}, version ${manifest.version})`);
@@ -90,6 +99,23 @@ if (isMain) {
       // Nothing leaves the machine: all data goes to the local helper (docs/08).
       data_collection_permissions: { required: ["none"] } } },
   }));
+  buildTarget("firefox-android", "android", () => ({
+    background: { scripts: ["background.js"], type: "module" },
+    // Firefox for Android only: its own add-on, ID and version (docs/12, D51).
+    // No update_url until Fenix's handling of it is checked.
+    browser_specific_settings: {
+      gecko: { id: "tabitis-android@tabitis", strict_min_version: "142.0",
+        // Nothing leaves the phone: the database lives inside the add-on (docs/12).
+        data_collection_permissions: { required: ["none"] } },
+      gecko_android: { strict_min_version: "142.0" },
+    },
+  }), {
+    // SQLite compiled to WebAssembly (vendor/sqlite-wasm/VENDOR.md).
+    "sqlite/index.mjs": "vendor/sqlite-wasm/index.mjs",
+    "sqlite/sqlite3.wasm": "vendor/sqlite-wasm/sqlite3.wasm",
+  });
+  // IDs the helper's native-messaging manifest allows. The Android add-on
+  // has no helper, so it isn't listed.
   writeFileSync(join(here, "dist", "extension-ids.json"), JSON.stringify({
     chromium: chromiumKey ? [chromiumKey.id] : [],
     firefox: ["tabitis@tabitis"],

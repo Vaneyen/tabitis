@@ -2,6 +2,15 @@
 const api = globalThis.browser ?? globalThis.chrome;
 const $ = (id) => document.getElementById(id);
 const IS_FIREFOX = typeof api.runtime.getBrowserInfo === "function";
+// Tabitis for Android keeps its database inside the add-on and has no guides,
+// bookmarks or history check (docs/12). Elements marked data-desktop are hidden.
+const ANDROID = api.runtime.id === "tabitis-android@tabitis";
+const STORE_NAME = ANDROID ? "database" : "helper";
+if (ANDROID) {
+  document.body.classList.add("android");
+  $("q").placeholder = "Search every page you've opened"; // short: phone width
+  $("q").removeAttribute("autofocus"); // don't open the phone keyboard over the page
+}
 
 async function helper(type, data) {
   const r = await api.runtime.sendMessage({ t: "helper", type, data });
@@ -109,7 +118,7 @@ function renderResult(r, searching) {
       await helper("note", { url: r.url, note: t.trim() });
       r.note = t.trim();
       showNote(r.note);
-    } catch (_) { alert("Couldn't save the note. Is the helper connected?"); }
+    } catch (_) { alert(`Couldn't save the note. Is the ${STORE_NAME} connected?`); }
   });
   // Guide lines (docs/10 · Topic search): 📘 Topic › Section ★ "note"
   const gbox = li.querySelector(".r-guides");
@@ -197,7 +206,7 @@ $("q").addEventListener("keydown", (e) => {
 const DAY = 24 * 60 * 60 * 1000;
 const isoDay = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 let chipDefs = [
-  { label: "★ Bookmarked", token: "is:bookmarked" },
+  ...(ANDROID ? [] : [{ label: "★ Bookmarked", token: "is:bookmarked" }]), // no bookmarks on Android
   { label: "📝 Has note", token: "has:note" },
   { label: "Today", token: () => `after:${isoDay(Date.now() - DAY)}`, group: "date" },
   { label: "This week", token: () => `after:${isoDay(Date.now() - 7 * DAY)}`, group: "date" },
@@ -239,7 +248,7 @@ async function loadHome() {
     $("frequent-wrap").hidden = !freq.results.length;
     fill($("frequent"), freq.results, false);
   } catch (_) {
-    $("recent").replaceChildren(el("li", { class: "muted", text: "Can't reach the Tabitis helper. See Status." }));
+    $("recent").replaceChildren(el("li", { class: "muted", text: `Can't reach the Tabitis ${STORE_NAME}. See Status.` }));
   }
 }
 
@@ -293,7 +302,12 @@ async function loadStatus() {
       } }));
   }
 
-  if (!ext.connected) {
+  if (!ext.connected && ANDROID) {
+    kids.push(el("div", { class: "pill" }, el("span", { class: "dot bad" }), "Database not available"),
+      el("p", { text: "Tabitis couldn't open its database on this phone. Captures are being queued and nothing is lost for 7 days." }),
+      el("p", { class: "hint", text: "Restart Firefox. If it keeps happening, remove and reinstall Tabitis for Android (this deletes what it stored)." }));
+    if (ext.error) kids.push(el("p", { class: "muted", text: `Message: ${ext.error}` }));
+  } else if (!ext.connected) {
     kids.push(el("div", { class: "pill" }, el("span", { class: "dot bad" }), "Helper not reachable"),
       el("p", { text: helperProblem(ext.error) }),
       el("p", { class: "hint", text: "Run installer\\install.ps1, then restart the browser. Captures are being queued and nothing is lost for 7 days." }));
@@ -311,11 +325,14 @@ async function loadStatus() {
     const missedTotal = (st.reconcile || []).reduce((s, r) => s + r.missed, 0);
     dl.append(...row("Pages", st.pages.toLocaleString()), ...row("Text versions", st.snapshots.toLocaleString()),
       ...row("Needs review", String(st.flaggedPending), st.flaggedPending ? "warn-text" : ""),
-      ...row("Missed captures", st.reconcile.length ? String(missedTotal) : "not checked yet", missedTotal ? "bad-text" : st.reconcile.length ? "good-text" : "muted"),
-      ...row("Last backup", st.lastBackupAt ? ago(st.lastBackupAt) : "none yet", st.lastBackupAt && Date.now() - st.lastBackupAt > 2 * DAY ? "warn-text" : ""),
-      ...row("Integrity", (st.lastIntegrity || "not checked").split(":")[0], (st.lastIntegrity || "").startsWith("failed") ? "bad-text" : ""),
+      ...(ANDROID ? [] : row("Missed captures", st.reconcile.length ? String(missedTotal) : "not checked yet", missedTotal ? "bad-text" : st.reconcile.length ? "good-text" : "muted")),
+      ...(ANDROID ? [] : row("Last backup", st.lastBackupAt ? ago(st.lastBackupAt) : "none yet", st.lastBackupAt && Date.now() - st.lastBackupAt > 2 * DAY ? "warn-text" : "")),
+      ...(ANDROID ? [] : row("Integrity", (st.lastIntegrity || "not checked").split(":")[0], (st.lastIntegrity || "").startsWith("failed") ? "bad-text" : "")),
       ...row("Database", bytes(st.dbBytes)),
-      ...row("Helper", `v${st.helperVersion} · ext v${ext.extVersion}`));
+      ...(ANDROID
+        ? [...row("Kept safe", ext.persisted ? "yes" : "no: Firefox may clear it when the phone is low on space", ext.persisted ? "" : "warn-text"),
+          ...row("Version", `v${ext.extVersion}`)]
+        : row("Helper", `v${st.helperVersion} · ext v${ext.extVersion}`)));
   }
   dl.append(...row("Offline queue", ext.queue.length ? `${ext.queue.length} (${bytes(ext.queue.bytes)})` : "empty", ext.queue.length ? "bad-text" : ""));
   kids.push(dl);

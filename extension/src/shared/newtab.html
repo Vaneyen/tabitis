@@ -9,7 +9,7 @@
 </head>
 <body class="newtab">
   <header class="top">
-    <div class="brand"><img src="icons/icon-48.png" alt="" width="28" height="28"> Tabitis <span class="spacer"></span><a href="guides.html">Guides</a></div>
+    <div class="brand"><img src="icons/icon-48.png" alt="" width="28" height="28"> Tabitis <span class="spacer"></span><a href="guides.html" data-desktop>Guides</a></div>
     <div class="searchbox">
       <input id="q" type="search" placeholder="Search every page you've opened…  (site:  guide:  is:starred  is:bookmarked  has:note  before:  after:)" autocomplete="off" spellcheck="false" autofocus>
     </div>
@@ -51,7 +51,7 @@
           <button id="export">Export rules</button>
           <label class="filebtn">Import rules<input id="import" type="file" accept="application/json" hidden></label>
         </div>
-        <div class="row"><button id="reconcile">Run missed-capture check now</button></div>
+        <div class="row" data-desktop><button id="reconcile">Run missed-capture check now</button></div>
         <div class="row" id="rules-wrap"><h3>Site and page rules</h3><ul id="rules" class="rules"></ul></div>
       </details>
     </aside>
@@ -73,7 +73,7 @@
       <div class="r-meta"></div>
       <div class="r-actions">
         <button class="open">Open</button>
-        <button class="addguide subtle" title="Add this page to one of your guides">Add to guide</button>
+        <button class="addguide subtle" data-desktop title="Add this page to one of your guides">Add to guide</button>
         <button class="editnote subtle" title="Add, change or remove your note (leave it empty to remove it)">Note</button>
         <button class="forget subtle" title="Delete everything Tabitis stored about this page">Forget</button>
       </div>

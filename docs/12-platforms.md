@@ -21,7 +21,7 @@ the "release a part only when it changes" rule (D50). So:
 | Add-on | ID | AMO entry | Version | Platforms |
 |---|---|---|---|---|
 | Tabitis (desktop) | `tabitis@tabitis` | existing (`5f1ff495d6ca4644960c`) | own, in `src/desktop/manifest.platform.json` | Firefox desktop, Chrome, Edge, Brave |
-| Tabitis for Android | to choose when that project starts | new | own, in `src/android/manifest.platform.json` | Firefox for Android only |
+| Tabitis for Android | `tabitis-android@tabitis` | new (not created yet) | own, in `src/android/manifest.platform.json` | Firefox for Android only |
 
 Both are built from **one codebase**. The desktop add-on's AMO entry lists
 Firefox desktop only (the manual Android compatibility on 0.2.2 was removed on
@@ -33,7 +33,7 @@ Firefox desktop only (the manual Android compatibility on 0.2.2 was removed on
 extension/src/
   shared/      used by every add-on
   desktop/     the desktop add-on only
-  android/     the Android add-on only (not created yet)
+  android/     the Android add-on only (since 2026-12-01)
 ```
 
 `build.mjs` builds each target from `shared/` + one platform folder, merged
@@ -64,8 +64,8 @@ lists joined). The **version lives only in the platform manifest**.
 * `deliver(type, data)` hands over a record and never loses it (queues)
 
 using the message types and shapes of 09. On desktop the store is the helper
-client (`desktop/lib/native.js`). On Android it will be an in-browser store
-(IndexedDB) answering the same types, so the pipeline and the search page work
+client (`desktop/lib/native.js`). On Android it is `android/lib/local-store.js`:
+the same interface, answered by SQLite in a worker inside the add-on (D54), so the pipeline and the search page work
 unchanged. `hooks` (`ready`, `isQuietTab`, `onCaptured`, `onFlagged`,
 `onPauseChange`) let a platform add behaviour such as the crawler or the badge
 without the pipeline knowing about it.
@@ -85,15 +85,68 @@ without the pipeline knowing about it.
 
 The Go helper, installer and release zip are desktop-only too.
 
-## Android add-on: what it will need (next project)
+## Android add-on: started 2026-12-01
 
-To be checked against current Firefox for Android support when the project
-starts; these are the known gaps, not a verified support table.
+* **ID** `tabitis-android@tabitis`, its own unlisted AMO entry and version.
+  Firefox for Android only (forks such as Fennec and IronFox take the same
+  file). Chrome for Android has no add-ons. Samsung Internet and Edge only take
+  their own catalogues. Other Chromium browsers only take the Chrome Web Store.
+  The shared code stays Chromium-clean so such a build can be added later.
+* **Signing** `sign-firefox.ps1 -Target firefox-android` (unlisted AMO entry
+  `4b858f7d058c4c8d8bec`; the xpi in `release/xpi/` is named after that entry).
+  0.1.0 and 0.1.1 signed 2026-12-01. No `update_url` yet, so updates are
+  installed by hand: Firefox Settings > About Firefox, tap the logo 5 times,
+  then Settings > Advanced > "Install extension from file". Remove a
+  `web-ext run` copy with the same ID first. After an update, check that
+  Permissions > "Allow for all sites" is still on. It showed off after
+  0.1.0 > 0.1.1.
+* **Extensions-menu entry** is "Tabitis" (`action.default_title`). Firefox
+  keeps the old title until the version number changes.
+* **API check** (MDN browser-compat-data, Firefox for Android 160 on the
+  Galaxy A54):
+  * Present: `tabs`, `storage` (incl. `session`), `webNavigation`, `alarms`,
+    `scripting`, `action` (with badge).
+  * Absent: `windows`, `bookmarks`, `history`, `commands`, `menus`,
+    `sessions`, native messaging, `tabs.discard`.
+  * `tabs.query` "may only return a subset" of the open tabs on Android, so
+    restored-tab detection must not rely on it alone.
+* **Store: SQLite compiled to WebAssembly** (`@sqlite.org/sqlite-wasm`,
+  Apache-2.0, unmodified upstream build). It holds the helper's schema, and the
+  queries and search are ported from the Go helper. The FTS5 ranking and
+  snippets are SQLite's own, so search behaves the same on both platforms.
+  * **Spike on the A54 (2026-12-01).** The `opfs-sahpool` VFS in a module
+    Worker loads in 59–74 ms. It persists across extension reloads.
+    2000 FTS inserts take 131–186 ms, and a match over 4000 rows takes 5 ms.
+  * **One owner.** The VFS locks the database to one context: a second page
+    opening it fails with "No modification allowed". So only the background
+    script's worker opens it, and pages ask the background (as on desktop).
+  * **Eviction.** `navigator.storage.persisted()` is false, so the add-on asks
+    for persistence.
+  * **CSP.** It needs `'wasm-unsafe-eval'` in `content_security_policy.extension_pages`.
+
+## Android add-on: how it's built (0.1.0)
+
+| Part | File |
+|---|---|
+| Database | `android/db-worker.js`: module Worker started by the background, the only one that opens `/tabitis.db` (`opfs-sahpool`). `lib/store-core.js` is the port of the helper's handlers, search and keywords; `lib/schema.js` the helper's migrations (same `user_version`); `lib/normalize.js` the helper's URL rules. `sqlite/` is copied by `build.mjs` from `vendor/sqlite-wasm/` |
+| Store client | `android/lib/local-store.js`: request with a 30 s timeout; `deliver` queues in `storage.local` (5 MB, 7 days) when the database can't be opened |
+| Background | `android/background.js`: shared pipeline, badge (`!` queued, `II` paused), toolbar/Extensions-menu entry opens the search page, install imports the open tabs, asks for persistent storage |
+| Search page | Shared `newtab.html/js`. It detects Android by add-on ID; elements marked `data-desktop` (Guides, Add to guide, missed-capture check, Bookmarked chip) are hidden; Status shows Database, Kept safe and Version instead of the helper rows |
+| Not on Android (0.1.0) | Restored-tab detection after a Firefox restart (`tabs.query` may return only some tabs), browser-label chips, guides, bookmarks, daily reconcile, backups and integrity checks |
+
+Tests: `test/android-store.test.mjs` runs the store against Node's build of the
+same sqlite-wasm. `dev/e2e-android-desktop.mjs` runs the Android build in a
+throwaway desktop Firefox (same Gecko worker and storage). Phone runs use
+wireless ADB (below).
+
+## Android add-on: platform gaps
+
+Checked against Firefox for Android 160 (see above).
 
 | Need | Plan |
 |---|---|
-| Storage | `android/lib/local-store.js`: IndexedDB store speaking the 09 types the pipeline and search page use (`policy`, `capture`, `flag`, `viewed`, `search`, `recent`, `frequent`, `status`, rules, forget). Breaks C04 ("the extension stores nothing searchable") for Android only, by design: the phone has no helper. Needs its own entry in 06 when built |
-| Search | The helper uses SQLite FTS5. Android needs a small in-extension index; quality and size limits to decide |
+| Storage | In the add-on (D54). Breaks C04 for Android only, by design: the phone has no helper |
+| Search | The same SQLite FTS5 queries as the helper |
 | Opening the page | `action` **without** `default_popup`; `action.onClicked` opens `newtab.html`, or focuses it if already open |
 | `windows` | Not available: no window focus tracking, no minimised capture windows (no guides crawler) |
 | `bookmarks`, `history` | Expected unavailable: no bookmark import, no history import, no daily reconcile |
